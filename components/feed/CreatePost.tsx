@@ -1,68 +1,80 @@
 
 import React, { useState } from 'react';
-import Avatar from '../ui/Avatar';
-import Button from '../ui/Button';
-import { generatePostIdea } from '../../services/geminiService';
-import { ICONS } from '../../constants';
-import type { Post, User } from '../../types';
+import { generateIdea } from '../../services/postService';
 
 interface CreatePostProps {
-  onNewPost: (post: Post) => void;
-  currentUser: User;
+  onPost: (content: string) => void;
 }
 
-const CreatePost: React.FC<CreatePostProps> = ({ onNewPost, currentUser }) => {
+const CreatePost: React.FC<CreatePostProps> = ({ onPost }) => {
   const [content, setContent] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (content.trim()) {
-      const newPost: Post = {
-        id: new Date().toISOString(),
-        user: currentUser,
-        content: content,
-        timestamp: 'Just now',
-        likes: 0,
-        comments: [],
-      };
-      onNewPost(newPost);
+      onPost(content);
       setContent('');
     }
   };
 
+  const [prompt, setPrompt] = useState('');
+
   const handleGenerateIdea = async () => {
     setIsGenerating(true);
-    const idea = await generatePostIdea();
-    setContent(idea);
-    setIsGenerating(false);
+    try {
+      const idea = await generateIdea(prompt || 'a tweet about the future of AI');
+      setContent(idea);
+    } catch (error) {
+      console.error('Error generating idea:', error);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
-    <div className="bg-secondary border border-border-color rounded-xl p-4 mb-6">
-      <form onSubmit={handleSubmit}>
-        <div className="flex gap-4">
-          <Avatar src={currentUser.avatarUrl} alt={currentUser.name} />
-          <textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            className="w-full bg-primary text-text-primary rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-accent border border-border-color resize-none"
-            placeholder="What's on your mind?"
-            rows={3}
-          />
+    <div className="p-4 border-b border-border-color">
+      <div className="flex space-x-4">
+        <img
+          src="https://picsum.photos/id/237/200/200"
+          alt="User avatar"
+          className="w-12 h-12 rounded-full"
+        />
+        <div className="flex-1">
+          <form onSubmit={handleSubmit}>
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="w-full bg-transparent text-text-primary placeholder-text-secondary text-xl focus:outline-none"
+              rows={4}
+              placeholder="What's on your mind?"
+              required
+            />
+            <div className="flex items-center mt-4 space-x-2">
+              <input
+                type="text"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                className="w-full bg-primary border border-border-color rounded-full px-4 py-2 text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="Enter a prompt for an idea..."
+              />
+              <button
+                type="button"
+                onClick={handleGenerateIdea}
+                className="px-4 py-2 text-white bg-accent-secondary rounded-full font-semibold"
+                disabled={isGenerating}
+              >
+                {isGenerating ? 'Generating...' : 'Generate Idea'}
+              </button>
+            </div>
+            <div className="flex justify-end mt-2">
+              <button type="submit" className="px-6 py-2 text-white bg-accent rounded-full font-bold">
+                Post
+              </button>
+            </div>
+          </form>
         </div>
-        <div className="flex justify-end items-center mt-4 gap-2">
-           <Button type="button" variant="secondary" onClick={handleGenerateIdea} disabled={isGenerating}>
-                {isGenerating ? 'Generating...' : (
-                    <>
-                        {ICONS.SPARKLES}
-                        Generate Idea
-                    </>
-                )}
-           </Button>
-          <Button type="submit" disabled={!content.trim()}>Post</Button>
-        </div>
-      </form>
+      </div>
     </div>
   );
 };
