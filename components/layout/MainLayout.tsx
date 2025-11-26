@@ -1,15 +1,29 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from './Header';
 import LeftSidebar from './LeftSidebar';
 import RightSidebar from './RightSidebar';
 import Feed from '../feed/Feed';
+import CreatePost from '../feed/CreatePost';
+import { getPosts, createPost } from '../../services/postService';
+import type { Post } from '../../types';
 
 interface MainLayoutProps {
     onLogout: () => void;
 }
 
 const MainLayout: React.FC<MainLayoutProps> = ({ onLogout }) => {
+  const [posts, setPosts] = useState<Post[]>([]);
+
+  useEffect(() => {
+    getPosts().then(setPosts);
+  }, []);
+
+  const handlePost = async (content: string) => {
+    const newPost = await createPost({ content });
+    setPosts(prevPosts => [newPost, ...prevPosts]);
+  };
+
   return (
     <>
       <Header onLogout={onLogout} />
@@ -19,7 +33,8 @@ const MainLayout: React.FC<MainLayoutProps> = ({ onLogout }) => {
                 <LeftSidebar />
             </div>
             <div className="col-span-1 md:col-span-3 lg:col-span-5 border-x border-border-color min-h-screen">
-                <Feed />
+                <CreatePost onPost={handlePost} />
+                <Feed posts={posts} />
             </div>
             <div className="hidden lg:block lg:col-span-3">
                 <RightSidebar />
